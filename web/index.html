@@ -26,6 +26,11 @@
       --graph-node: #a1a1aa;
       --graph-edge: rgba(24, 24, 27, 0.13);
       --graph-label: #52525b;
+      /* Topic colours: similar lightness so no group shouts louder than another. */
+      --g1: #0e9384;
+      --g2: #d97706;
+      --g3: #db2777;
+      --g4: #65a30d;
 
       --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
       --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
@@ -51,6 +56,10 @@
         --graph-node: #5f5f68;
         --graph-edge: rgba(236, 236, 238, 0.11);
         --graph-label: #a1a1aa;
+        --g1: #2dd4bf;
+        --g2: #fbbf24;
+        --g3: #f472b6;
+        --g4: #a3e635;
       }
     }
 
@@ -209,8 +218,7 @@
     .legend-item { display: flex; align-items: center; gap: 6px; }
     .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
     .legend-dot.note { background: var(--graph-node); }
-    .legend-dot.hub { width: 12px; height: 12px; background: var(--graph-node); }
-    .legend-dot.match { background: var(--accent); }
+    .legend-dot.match { background: transparent; box-shadow: 0 0 0 1.5px var(--text); width: 7px; height: 7px; }
     .legend-dot.orphan { border: 1.5px solid var(--text-3); }
 
     /* ---------- Note panel ---------- */
@@ -328,11 +336,7 @@
     </section>
     <section id="graphPane" aria-label="Knowledge graph">
       <canvas id="graphCanvas" aria-label="Graph of notes and the links between them. Click a node to open the note."></canvas>
-      <div class="graph-legend" aria-hidden="true">
-        <div class="legend-item"><span class="legend-dot hub"></span>More links, bigger dot</div>
-        <div class="legend-item"><span class="legend-dot match"></span>Search match</div>
-        <div class="legend-item"><span class="legend-dot orphan"></span>No links</div>
-      </div>
+      <div id="graphLegend" class="graph-legend" aria-hidden="true"></div>
       <div class="graph-hint" aria-hidden="true">Drag to move · click to open</div>
     </section>
     <aside id="noteViewer" aria-label="Note" aria-hidden="true">
@@ -839,6 +843,45 @@
       }
     }
 
+    // Group notes by topic: repeatedly take the tag shared by the most
+    // ungrouped notes. Works for any vault; tiny groups fall back to grey.
+    const MAX_GROUPS = 4;
+    let groupNames = [];
+    function assignGroups(nodes, raw) {
+      const tagsById = new Map(raw.map((n) => [n.id, (n.tags || []).filter((t) => t !== "orphan")]));
+      for (const n of nodes) n.group = -1;
+      groupNames = [];
+      let left = nodes.filter((n) => !n.isOrphan);
+      while (groupNames.length < MAX_GROUPS && left.length) {
+        const counts = new Map();
+        for (const n of left) for (const t of tagsById.get(n.id) || []) counts.set(t, (counts.get(t) || 0) + 1);
+        const best = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+        if (!best || best[1] < 2) break;
+        const g = groupNames.length;
+        groupNames.push(best[0]);
+        for (const n of left) if ((tagsById.get(n.id) || []).includes(best[0])) n.group = g;
+        left = left.filter((n) => n.group === -1);
+      }
+    }
+
+    const legendEl = document.getElementById("graphLegend");
+    function legendItem(dotClass, label, color) {
+      const item = document.createElement("div");
+      item.className = "legend-item";
+      const dot = document.createElement("span");
+      dot.className = `legend-dot ${dotClass}`;
+      if (color) dot.style.background = `var(${color})`;
+      item.append(dot, label);
+      return item;
+    }
+    function renderLegend() {
+      legendEl.replaceChildren();
+      groupNames.forEach((name, i) => legendEl.appendChild(legendItem("", name.replace(/-/g, " "), `--g${i + 1}`)));
+      if (simulation.nodes.some((n) => n.group === -1 && !n.isOrphan)) legendEl.appendChild(legendItem("note", "other"));
+      legendEl.appendChild(legendItem("orphan", "no links"));
+      legendEl.appendChild(legendItem("match", "search match"));
+    }
+
     function initSimulation(data) {
       const orphanSet = new Set(data.orphan_notes || []);
       const brokenMap = new Map();
@@ -878,8 +921,20 @@
         }
       }
 
+      assignGroups(nodes, data.nodes || []);
+      // Start each topic in its own sector so the colours settle into clusters.
+      const sectors = groupNames.length + 1;
+      const cx0 = (simulation.width || 600) / 2, cy0 = (simulation.height || 400) / 2;
+      for (const n of nodes) {
+        const g = n.group >= 0 ? n.group : groupNames.length;
+        const angle = (g / sectors) * Math.PI * 2 + (Math.random() - 0.5) * 0.9;
+        const r = 120 + Math.random() * 90;
+        n.x = cx0 + Math.cos(angle) * r;
+        n.y = cy0 + Math.sin(angle) * r;
+      }
       simulation.nodes = nodes;
       simulation.edges = edges;
+      renderLegend();
       wakeSimulation(1.0);
     }
 
@@ -916,7 +971,11 @@
             const dy = b.y - a.y;
             const distSq = dx * dx + dy * dy + 100;
             const dist = Math.sqrt(distSq);
-            const force = (repulsion / distSq) * simulation.alpha;
+            let force = (repulsion / distSq) * simulation.alpha;
+            // Notes on the same topic drift together, so each colour forms a cluster.
+            if (a.group >= 0 && a.group === b.group && dist > targetDist) {
+              force -= (dist - targetDist) * 0.008 * simulation.alpha;
+            }
             const fx = (dx / dist) * force;
             const fy = (dy / dist) * force;
 
@@ -970,6 +1029,7 @@
         muted: v("--text-3"),
         bg: v("--bg"),
         font: v("--font"),
+        groups: [v("--g1"), v("--g2"), v("--g3"), v("--g4")],
       };
     }
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -1014,6 +1074,7 @@
           if (e.target === active) near.add(e.source);
         }
       }
+      const colorOf = (n) => (n.group >= 0 ? palette.groups[n.group] : palette.node);
       const dimmed = (n) => (active ? n !== active && !near.has(n) : searching && !rank.has(n.id));
 
       ctx.lineWidth = 1;
@@ -1024,7 +1085,10 @@
         ctx.moveTo(e.source.sx, e.source.sy);
         ctx.lineTo(e.target.sx, e.target.sy);
         ctx.setLineDash(e.isBroken ? [3, 3] : []);
-        ctx.strokeStyle = lit ? palette.accent : palette.edge;
+        const same = e.source.group >= 0 && e.source.group === e.target.group;
+        if (lit) ctx.strokeStyle = palette.text;
+        else if (same) { ctx.strokeStyle = palette.groups[e.source.group]; ctx.globalAlpha *= 0.4; }
+        else ctx.strokeStyle = palette.edge;
         ctx.stroke();
       }
       ctx.setLineDash([]);
@@ -1041,13 +1105,13 @@
           ctx.lineWidth = 1.5;
           ctx.stroke();
         } else {
-          ctx.fillStyle = isMatch || n === active ? palette.accent : palette.node;
+          ctx.fillStyle = colorOf(n);
           ctx.fill();
         }
-        if (n === active) {
+        if (n === active || isMatch) {
           ctx.beginPath();
           ctx.arc(n.sx, n.sy, n.radius + 3.5, 0, Math.PI * 2);
-          ctx.strokeStyle = palette.accent;
+          ctx.strokeStyle = palette.text;
           ctx.lineWidth = 1.5;
           ctx.stroke();
         }
