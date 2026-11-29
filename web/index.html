@@ -6,62 +6,63 @@
   <meta name="color-scheme" content="light dark">
   <title>Brain — Search your notes</title>
   <style>
-    /* ---------- Tokens: one accent, 4-point spacing, one radius scale ---------- */
+    /* Neutral greys, one blue accent used only for focus, selection and matches. */
     :root {
-      --bg: #f6f7f9;
+      --bg: #ffffff;
+      --sidebar: #fafafa;
       --surface: #ffffff;
-      --surface-2: #f0f2f5;
-      --border: #dfe3e9;
-      --border-strong: #c9cfd8;
-      --text: #12161c;
-      --text-2: #48515e;
-      --text-3: #677180;
-      --accent: #0d7f58;
-      --accent-hover: #0a6b4a;
-      --accent-soft: rgba(13, 127, 88, 0.10);
-      --accent-mark: rgba(13, 127, 88, 0.16);
-      --danger: #c2332b;
-      --glass: rgba(255, 255, 255, 0.72);
-      --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.08);
+      --hover: rgba(24, 24, 27, 0.045);
+      --border: #e8e8eb;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --text-2: #52525b;
+      --text-3: #6e6e78;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --mark: rgba(37, 99, 235, 0.14);
+      --danger: #c62828;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -8px rgba(0, 0, 0, 0.14);
 
-      --graph-bg: #fbfcfd;
-      --graph-node: #8b95a3;
-      --graph-edge: rgba(72, 81, 94, 0.22);
-      --graph-label: #48515e;
+      --graph-node: #a1a1aa;
+      --graph-edge: rgba(24, 24, 27, 0.13);
+      --graph-label: #52525b;
+      /* Topic colours: similar lightness so no group shouts louder than another. */
+      --g1: #0e9384;
+      --g2: #d97706;
+      --g3: #db2777;
+      --g4: #65a30d;
 
-      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
-      --r-sm: 6px; --r: 8px; --r-lg: 12px;
-
-      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
-      --ease: cubic-bezier(0.2, 0, 0, 1);
+      --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0e1116;
-        --surface: #151920;
-        --surface-2: #1b2029;
-        --border: #262c36;
-        --border-strong: #353d4a;
-        --text: #e9ecf1;
-        --text-2: #a7b0bd;
-        --text-3: #8690a0;
-        --accent: #3dbd8f;
-        --accent-hover: #5bcfa4;
-        --accent-soft: rgba(61, 189, 143, 0.12);
-        --accent-mark: rgba(61, 189, 143, 0.22);
-        --danger: #f07167;
-        --glass: rgba(21, 25, 32, 0.72);
-        --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45);
+        --bg: #161618;
+        --sidebar: #1a1a1d;
+        --surface: #1e1e21;
+        --hover: rgba(255, 255, 255, 0.05);
+        --border: #2a2a2e;
+        --border-strong: #3a3a40;
+        --text: #ececee;
+        --text-2: #a1a1aa;
+        --text-3: #8b8b95;
+        --accent: #7ba4ff;
+        --accent-soft: rgba(123, 164, 255, 0.12);
+        --mark: rgba(123, 164, 255, 0.22);
+        --danger: #ff7a70;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -8px rgba(0, 0, 0, 0.6);
 
-        --graph-bg: #0b0e12;
-        --graph-node: #5d6776;
-        --graph-edge: rgba(167, 176, 189, 0.16);
-        --graph-label: #a7b0bd;
+        --graph-node: #5f5f68;
+        --graph-edge: rgba(236, 236, 238, 0.11);
+        --graph-label: #a1a1aa;
+        --g1: #2dd4bf;
+        --g2: #fbbf24;
+        --g3: #f472b6;
+        --g4: #a3e635;
       }
     }
 
-    /* ---------- Base ---------- */
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; }
     body {
@@ -74,351 +75,213 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      caret-color: var(--accent);
     }
-    button { font: inherit; color: inherit; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+    ::selection { background: var(--mark); color: var(--text); }
+    * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 6px; }
     .sr-only {
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
-    kbd {
-      font-family: var(--mono);
-      font-size: 11px;
-      line-height: 1;
-      color: var(--text-3);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-bottom-width: 2px;
-      border-radius: 4px;
-      padding: 3px 6px;
-    }
 
-    /* ---------- Header ---------- */
+    /* ---------- Top bar ---------- */
     header {
       display: flex;
       align-items: center;
-      gap: var(--s4);
-      padding: var(--s3) var(--s5);
-      background: var(--surface);
+      gap: 16px;
+      height: 52px;
+      padding: 0 12px 0 16px;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
-      z-index: 10;
     }
     .brand {
-      display: flex;
-      align-items: center;
-      gap: var(--s2);
-      font-size: 16px;
-      font-weight: 650;
-      letter-spacing: -0.01em;
-      white-space: nowrap;
+      display: flex; align-items: center; gap: 8px;
+      width: 384px; flex-shrink: 0;
+      font-size: 14px; font-weight: 600;
     }
-    .brand svg { color: var(--accent); flex-shrink: 0; }
+    .brand svg { color: var(--text-2); }
 
-    .search-wrapper { flex: 1; max-width: 640px; position: relative; }
-    .search-icon {
-      position: absolute; left: var(--s3); top: 50%; transform: translateY(-50%);
-      color: var(--text-3); pointer-events: none;
-    }
+    .search-wrapper { flex: 1; max-width: 560px; position: relative; }
+    .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
     .search-input {
-      width: 100%;
-      height: 40px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      padding: 0 var(--s10) 0 var(--s10);
+      width: 100%; height: 34px;
+      padding: 0 36px 0 34px;
+      background: var(--hover);
+      border: 1px solid transparent;
+      border-radius: 8px;
       color: var(--text);
-      font-size: 15px;
+      font: inherit; font-size: 14px;
       outline: none;
-      transition: border-color 150ms var(--ease), background-color 150ms var(--ease), box-shadow 150ms var(--ease);
+      transition: border-color 120ms, background-color 120ms, box-shadow 120ms;
     }
     .search-input::placeholder { color: var(--text-3); }
-    .search-input:hover { border-color: var(--border-strong); }
-    .search-input:focus {
-      background: var(--surface);
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
+    .search-input::-webkit-search-cancel-button { display: none; }
+    .search-input:hover { border-color: var(--border); }
+    .search-input:focus { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .search-kbd {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      min-width: 20px; height: 20px; display: grid; place-items: center;
+      font: 500 11px var(--mono); color: var(--text-3);
+      border: 1px solid var(--border-strong); border-radius: 4px;
+      pointer-events: none;
     }
-    .search-kbd { position: absolute; right: var(--s3); top: 50%; transform: translateY(-50%); pointer-events: none; }
-    .search-input:focus ~ .search-kbd { opacity: 0; }
+    .search-input:focus ~ .search-kbd { visibility: hidden; }
 
-    .controls { display: flex; align-items: center; gap: var(--s3); margin-left: auto; }
-    .segmented {
-      display: flex;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      padding: 2px;
-      gap: 2px;
+    .controls { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .segmented { display: flex; padding: 2px; gap: 2px; border-radius: 8px; background: var(--hover); }
+    .toggle-btn {
+      height: 28px; padding: 0 10px;
+      border-radius: 6px;
+      font-size: 13px; font-weight: 500; color: var(--text-2);
+      transition: color 120ms, background-color 120ms;
     }
-    .toggle-btn, .view-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--s1);
-      height: 32px;
-      padding: 0 var(--s3);
-      background: transparent;
-      border: none;
-      border-radius: var(--r-sm);
-      color: var(--text-2);
-      font-size: 13px;
-      font-weight: 550;
-      cursor: pointer;
-      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    .toggle-btn:hover { color: var(--text); }
+    .toggle-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+    .toggle-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .view-tabs { display: flex; gap: 2px; }
+    .view-btn {
+      width: 32px; height: 32px; display: grid; place-items: center;
+      border-radius: 6px; color: var(--text-3);
+      transition: color 120ms, background-color 120ms;
     }
-    .toggle-btn:hover, .view-btn:hover { color: var(--text); background: var(--surface); }
-    .toggle-btn.active, .view-btn.active {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.10);
-    }
-    .toggle-btn.active { color: var(--accent); }
-    .toggle-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .view-btn:hover { color: var(--text); background: var(--hover); }
+    .view-btn.active { color: var(--text); background: var(--hover); }
 
     /* ---------- Layout ---------- */
     main { flex: 1; display: flex; overflow: hidden; position: relative; }
     #searchPane {
-      width: 420px;
-      background: var(--bg);
+      width: 400px; flex-shrink: 0;
+      display: flex; flex-direction: column;
+      background: var(--sidebar);
       border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
     }
     .pane-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      height: 40px;
-      padding: 0 var(--s4);
+      display: flex; justify-content: space-between; align-items: center;
+      height: 36px; padding: 0 16px;
+      font-size: 12px; color: var(--text-3);
       border-bottom: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
     }
-    #statusIndicator { display: inline-flex; align-items: center; gap: 6px; }
-    #statusIndicator::before {
-      content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
-    }
-    #statusIndicator[data-state="busy"]::before { background: var(--text-3); }
     #statusIndicator[data-state="error"] { color: var(--danger); }
-    #statusIndicator[data-state="error"]::before { background: var(--danger); }
+    .results-list { flex: 1; overflow-y: auto; padding: 6px; }
 
-    .results-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: var(--s3);
-      display: flex;
-      flex-direction: column;
-      gap: var(--s2);
+    /* ---------- Rows: results and the all-notes list share one rhythm ---------- */
+    .result-card, .note-row {
+      display: block; width: 100%; text-align: left;
+      padding: 10px 10px 11px;
+      border-radius: 8px;
+      transition: background-color 100ms;
     }
-
-    /* ---------- Result cards: title → where → why it matched ---------- */
-    .result-card {
-      display: block;
-      width: 100%;
-      text-align: left;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--r-lg);
-      padding: var(--s3) var(--s4);
-      cursor: pointer;
-      transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease), transform 150ms var(--ease);
-    }
-    .result-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
-    .result-card:active { transform: scale(0.995); }
-    .result-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-    .result-top { display: flex; align-items: center; gap: var(--s3); }
-    .result-title {
-      flex: 1;
-      font-size: 15px;
-      font-weight: 600;
-      line-height: 1.35;
-      color: var(--text);
-    }
-    .relevance {
-      flex-shrink: 0;
-      width: 40px;
-      height: 4px;
-      border-radius: 2px;
-      background: var(--surface-2);
-      overflow: hidden;
-    }
-    .relevance > span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
-    .result-path {
-      margin-top: 2px;
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--text-3);
-    }
+    .result-card + .result-card { margin-top: 2px; }
+    .result-card:hover, .note-row:hover { background: var(--hover); }
+    .result-card.selected, .note-row.selected { background: var(--accent-soft); }
+    .result-top { display: flex; align-items: baseline; gap: 12px; }
+    .result-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.35; }
+    .result-score { flex-shrink: 0; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .result-path { margin-top: 1px; font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .snippet-text {
-      margin-top: var(--s2);
-      font-size: 14px;
-      line-height: 1.55;
-      color: var(--text-2);
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      margin-top: 6px;
+      font-size: 13px; line-height: 1.55; color: var(--text-2);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .snippet-text mark {
-      background: var(--accent-mark);
-      color: var(--text);
-      font-weight: 600;
-      padding: 0 2px;
-      border-radius: 3px;
-    }
-    .result-tags { margin-top: var(--s2); display: flex; flex-wrap: wrap; gap: var(--s1); }
-    .tag-chip {
-      font-size: 12px;
-      color: var(--text-3);
-      background: var(--surface-2);
-      padding: 1px var(--s2);
-      border-radius: var(--r-sm);
-    }
+    .snippet-text mark { background: var(--mark); color: var(--text); border-radius: 2px; padding: 0 1px; }
+    .result-tags { margin-top: 6px; font-size: 12px; color: var(--text-3); display: flex; flex-wrap: wrap; gap: 0 8px; }
 
-    /* ---------- Empty / welcome state ---------- */
-    .empty-state { padding: var(--s8) var(--s4); color: var(--text-2); }
-    .empty-state h2 {
-      font-size: 18px;
-      font-weight: 650;
-      line-height: 1.3;
-      letter-spacing: -0.01em;
-      color: var(--text);
-      margin-bottom: var(--s2);
+    .list-label {
+      display: flex; justify-content: space-between;
+      padding: 10px 10px 6px;
+      font-size: 12px; font-weight: 600; color: var(--text-3);
     }
-    .empty-state p { font-size: 14px; line-height: 1.6; max-width: 36ch; }
+    .note-row { display: flex; align-items: baseline; gap: 12px; padding: 7px 10px; }
+    .note-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .note-row .count { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+    .empty-state { padding: 32px 10px; color: var(--text-2); font-size: 13px; line-height: 1.6; }
+    .empty-state h2 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
     .empty-state.error { color: var(--danger); }
-    .suggestions { margin-top: var(--s5); display: flex; flex-wrap: wrap; gap: var(--s2); }
-    .suggestion {
-      height: 32px;
-      padding: 0 var(--s3);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      color: var(--text);
-      font-size: 13px;
-      cursor: pointer;
-      transition: border-color 150ms var(--ease), color 150ms var(--ease);
-    }
-    .suggestion:hover { border-color: var(--accent); color: var(--accent); }
-    .hint { margin-top: var(--s6); font-size: 12px; color: var(--text-3); display: flex; flex-wrap: wrap; gap: var(--s4); }
-    .hint span { display: inline-flex; align-items: center; gap: 6px; }
+    .empty-state .retry { margin-top: 12px; color: var(--accent); font-size: 13px; }
 
     /* ---------- Graph ---------- */
-    #graphPane { flex: 1; position: relative; background: var(--graph-bg); overflow: hidden; }
+    #graphPane { flex: 1; position: relative; overflow: hidden; background: var(--bg); }
     #graphCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
     #graphCanvas:active { cursor: grabbing; }
-    /* The one glass surface: it floats over a moving canvas. */
-    .graph-legend {
-      position: absolute;
-      left: var(--s4);
-      bottom: var(--s4);
-      display: flex;
-      gap: var(--s4);
-      padding: var(--s2) var(--s3);
-      background: var(--glass);
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      font-size: 12px;
-      color: var(--text-2);
+    .graph-legend, .graph-hint {
+      position: absolute; bottom: 12px;
+      display: flex; gap: 16px;
+      font-size: 12px; color: var(--text-3);
       pointer-events: none;
     }
+    .graph-legend { left: 16px; }
+    .graph-hint { right: 16px; }
     .legend-item { display: flex; align-items: center; gap: 6px; }
-    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
     .legend-dot.note { background: var(--graph-node); }
-    .legend-dot.hub { background: var(--accent); }
-    .legend-dot.orphan { border: 2px solid var(--text-3); }
-    .graph-hint {
-      position: absolute; right: var(--s4); bottom: var(--s4);
-      font-size: 12px; color: var(--text-3); pointer-events: none;
-    }
+    .legend-dot.match { background: transparent; box-shadow: 0 0 0 1.5px var(--text); width: 7px; height: 7px; }
+    .legend-dot.orphan { border: 1.5px solid var(--text-3); }
 
-    /* ---------- Note viewer ---------- */
+    /* ---------- Note panel ---------- */
     #noteViewer {
-      position: absolute;
-      top: 0; right: 0;
-      width: min(560px, 100%);
-      height: 100%;
+      position: absolute; top: 0; right: 0;
+      width: min(600px, 100%); height: 100%;
+      display: flex; flex-direction: column;
       background: var(--surface);
       border-left: 1px solid var(--border);
       box-shadow: var(--shadow);
       z-index: 20;
-      display: flex;
-      flex-direction: column;
-      transform: translateX(100%);
-      visibility: hidden;
+      transform: translateX(100%); visibility: hidden;
       transition: transform 240ms var(--ease), visibility 0s linear 240ms;
     }
-    #noteViewer.open { transform: translateX(0); visibility: visible; transition: transform 240ms var(--ease); }
+    #noteViewer.open { transform: none; visibility: visible; transition: transform 240ms var(--ease); }
     .viewer-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: var(--s3);
-      padding: var(--s5) var(--s6) var(--s4);
-      border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 20px 20px 16px 28px;
     }
-    .viewer-title { font-size: 20px; font-weight: 650; line-height: 1.3; letter-spacing: -0.01em; }
-    .viewer-path { margin-top: var(--s1); font-family: var(--mono); font-size: 12px; color: var(--text-3); }
-    #viewerTags { margin-top: var(--s3); }
+    .viewer-title { font-size: 22px; font-weight: 650; line-height: 1.25; letter-spacing: -0.015em; text-wrap: balance; }
+    .viewer-path { margin-top: 4px; font-size: 12px; color: var(--text-3); }
+    #viewerTags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .close-btn {
-      flex-shrink: 0;
-      width: 36px; height: 36px;
-      display: inline-flex; align-items: center; justify-content: center;
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: var(--r);
-      color: var(--text-3);
-      cursor: pointer;
-      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+      flex-shrink: 0; width: 32px; height: 32px; display: grid; place-items: center;
+      border-radius: 6px; color: var(--text-3);
     }
-    .close-btn:hover { background: var(--surface-2); color: var(--text); }
-    .viewer-body { flex: 1; overflow-y: auto; padding: var(--s6); display: flex; flex-direction: column; gap: var(--s6); }
-    .viewer-section-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-3);
-      margin-bottom: var(--s2);
-    }
-    .links-grid { display: flex; flex-wrap: wrap; gap: var(--s2); font-size: 13px; color: var(--text-3); }
+    .close-btn:hover { background: var(--hover); color: var(--text); }
+    .viewer-body { flex: 1; overflow-y: auto; padding: 4px 28px 32px; }
+    .note-content-box { font-size: 15px; line-height: 1.7; color: var(--text); word-break: break-word; max-width: 68ch; }
+    .note-content-box > * + * { margin-top: 12px; }
+    .note-content-box h3 { margin-top: 28px; font-size: 16px; font-weight: 650; line-height: 1.35; }
+    .note-content-box h4 { margin-top: 20px; font-size: 14px; font-weight: 650; }
+    .note-content-box h3 + *, .note-content-box h4 + * { margin-top: 6px; }
+    .note-content-box ul { padding-left: 20px; }
+    .note-content-box li + li { margin-top: 4px; }
+    .note-content-box code { font-family: var(--mono); font-size: 0.88em; padding: 1px 4px; border-radius: 4px; background: var(--hover); }
+    .note-content-box pre { padding: 12px 14px; border-radius: 8px; background: var(--hover); overflow-x: auto; font-size: 13px; line-height: 1.55; }
+    .note-content-box pre code { padding: 0; background: none; }
+    .wikilink { color: var(--accent); text-decoration: underline; text-decoration-color: var(--accent-soft); text-underline-offset: 3px; text-decoration-thickness: 2px; }
+    .wikilink:hover { text-decoration-color: currentColor; }
+    .viewer-links { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); display: grid; gap: 20px; }
+    .viewer-section-title { font-size: 12px; font-weight: 600; color: var(--text-3); margin-bottom: 4px; }
+    .links-grid { display: flex; flex-direction: column; align-items: flex-start; font-size: 13px; color: var(--text-3); }
+    #viewerTags.links-grid { flex-direction: row; }
     .link-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 32px;
-      padding: 0 var(--s3);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      color: var(--text);
-      font-size: 13px;
-      cursor: pointer;
-      transition: border-color 150ms var(--ease), color 150ms var(--ease);
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 0; font-size: 14px; color: var(--text);
     }
-    .link-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .link-btn .arrow { color: var(--text-3); }
-    .link-btn.tag { height: 28px; padding: 0 var(--s2); color: var(--text-2); background: var(--surface-2); border-color: transparent; }
-    .link-btn.tag:hover { color: var(--accent); border-color: transparent; }
-    .note-content-box {
-      font-size: 15px;
-      line-height: 1.7;
-      color: var(--text);
-      white-space: pre-wrap;
-      word-break: break-word;
-      max-width: 68ch;
-    }
+    .link-btn:hover { color: var(--accent); }
+    .link-btn .arrow { color: var(--text-3); width: 12px; }
+    .link-btn.tag { padding: 0; font-size: 13px; color: var(--text-3); }
+    .link-btn.tag:hover { color: var(--accent); }
 
     /* ---------- Responsive ---------- */
     @media (max-width: 900px) {
-      header { flex-wrap: wrap; gap: var(--s3); padding: var(--s3) var(--s4); }
+      header { flex-wrap: wrap; height: auto; gap: 8px 12px; padding: 10px 12px; }
+      .brand { width: auto; }
       .search-wrapper { order: 3; flex-basis: 100%; max-width: none; }
       .search-kbd, .view-tabs { display: none; }
       #searchPane { width: 100% !important; border-right: none; display: flex !important; }
       #graphPane { display: none !important; }
-      .viewer-header { padding: var(--s4); }
-      .viewer-body { padding: var(--s4); }
+      .viewer-header { padding: 16px 12px 12px 16px; }
+      .viewer-body { padding: 4px 16px 24px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
@@ -428,7 +291,7 @@
 <body>
   <header>
     <div class="brand">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <circle cx="6" cy="6" r="2.5"></circle>
         <circle cx="18" cy="8" r="2.5"></circle>
         <circle cx="10" cy="18" r="2.5"></circle>
@@ -438,22 +301,28 @@
     </div>
     <div class="search-wrapper" role="search">
       <label for="searchInput" class="sr-only">Search notes</label>
-      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7"></circle>
         <line x1="20" y1="20" x2="16" y2="16"></line>
       </svg>
-      <input type="search" id="searchInput" class="search-input" placeholder="Search notes, ideas or tags" autocomplete="off" spellcheck="false">
+      <input type="search" id="searchInput" class="search-input" placeholder="Search notes" autocomplete="off" spellcheck="false">
       <kbd class="search-kbd">/</kbd>
     </div>
     <div class="controls">
       <div class="segmented" role="group" aria-label="Search mode">
-        <button id="keywordModeBtn" class="toggle-btn active" title="Ranks notes by the words you type (TF-IDF)">Keyword</button>
-        <button id="semanticModeBtn" class="toggle-btn" title="Also finds notes about related ideas, even without your exact words (LSA)">Semantic</button>
+        <button id="keywordModeBtn" class="toggle-btn active" title="Match the words you type, ranked by TF-IDF">Keyword</button>
+        <button id="semanticModeBtn" class="toggle-btn" title="Also find notes about related ideas, ranked by LSA">Semantic</button>
       </div>
-      <div class="segmented view-tabs" role="group" aria-label="Layout">
-        <button id="viewListBtn" class="view-btn">List</button>
-        <button id="viewSplitBtn" class="view-btn active">Split</button>
-        <button id="viewGraphBtn" class="view-btn">Graph</button>
+      <div class="view-tabs" role="group" aria-label="Layout">
+        <button id="viewListBtn" class="view-btn" aria-label="List only" title="List only">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg>
+        </button>
+        <button id="viewSplitBtn" class="view-btn active" aria-label="List and graph" title="List and graph">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M10 4v16"></path></svg>
+        </button>
+        <button id="viewGraphBtn" class="view-btn" aria-label="Graph only" title="Graph only">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="8" r="2.5"></circle><circle cx="10" cy="18" r="2.5"></circle><path d="M8.3 7.1 15.6 7.6M7.2 8.3 9.1 15.6M16.6 10.1 11.7 16.2"></path></svg>
+        </button>
       </div>
     </div>
   </header>
@@ -461,18 +330,14 @@
     <section id="searchPane" aria-label="Search results">
       <div class="pane-header">
         <span id="resultsCount">Loading notes…</span>
-        <span id="statusIndicator" role="status" aria-live="polite">Ready</span>
+        <span id="statusIndicator" role="status" aria-live="polite"></span>
       </div>
       <div id="resultsList" class="results-list"></div>
     </section>
     <section id="graphPane" aria-label="Knowledge graph">
       <canvas id="graphCanvas" aria-label="Graph of notes and the links between them. Click a node to open the note."></canvas>
-      <div class="graph-legend" aria-hidden="true">
-        <div class="legend-item"><span class="legend-dot note"></span>Note</div>
-        <div class="legend-item"><span class="legend-dot hub"></span>Hub (5+ links)</div>
-        <div class="legend-item"><span class="legend-dot orphan"></span>Orphan (no links)</div>
-      </div>
-      <div class="graph-hint" aria-hidden="true">Drag to rearrange · click to open</div>
+      <div id="graphLegend" class="graph-legend" aria-hidden="true"></div>
+      <div class="graph-hint" aria-hidden="true">Drag to move · click to open</div>
     </section>
     <aside id="noteViewer" aria-label="Note" aria-hidden="true">
       <div class="viewer-header">
@@ -482,20 +347,22 @@
           <div id="viewerTags" class="links-grid"></div>
         </div>
         <button id="closeViewerBtn" class="close-btn" aria-label="Close note (Esc)">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18"></path>
           </svg>
         </button>
       </div>
       <div class="viewer-body">
         <div id="viewerContent" class="note-content-box"></div>
-        <div>
-          <div class="viewer-section-title">Links to</div>
-          <div id="viewerOutlinks" class="links-grid"></div>
-        </div>
-        <div>
-          <div class="viewer-section-title">Linked from</div>
-          <div id="viewerBacklinks" class="links-grid"></div>
+        <div class="viewer-links">
+          <div>
+            <div class="viewer-section-title">Links to</div>
+            <div id="viewerOutlinks" class="links-grid"></div>
+          </div>
+          <div>
+            <div class="viewer-section-title">Linked from</div>
+            <div id="viewerBacklinks" class="links-grid"></div>
+          </div>
         </div>
       </div>
     </aside>
@@ -577,6 +444,7 @@
           const data = await res.json();
           state.hasNumpy = !!data.has_numpy;
           resultsCount.textContent = `${data.indexed_notes} notes`;
+          searchInput.placeholder = `Search ${data.indexed_notes} notes`;
           if (!state.hasNumpy) {
             semanticModeBtn.disabled = true;
             semanticModeBtn.title = "numpy is not installed on server";
@@ -594,10 +462,11 @@
         state.currentResults = [];
         renderWelcome();
         renderGraph();
-        setStatus("Ready", "ok");
+        setStatus("", "ok");
         return;
       }
       setStatus("Searching…", "busy");
+      const started = performance.now();
 
       try {
         const url = `/api/search?q=${encodeURIComponent(q)}&k=20&semantic=${state.semantic}`;
@@ -611,54 +480,57 @@
         renderResults(state.currentResults);
         renderGraph();
         const n = data.total_results;
-        setStatus(`${n} ${n === 1 ? "match" : "matches"}${state.semantic ? " · semantic" : ""}`, "ok");
+        const ms = Math.round(performance.now() - started);
+        setStatus(`${n} ${n === 1 ? "result" : "results"} · ${ms} ms`, "ok");
       } catch (err) {
         resultsList.replaceChildren();
         const errDiv = document.createElement("div");
         errDiv.className = "empty-state error";
-        errDiv.textContent = `Search failed: ${err.message}`;
+        const h = document.createElement("h2");
+        h.textContent = "Search failed";
+        const p = document.createElement("p");
+        p.textContent = `${err.message}. Check your connection and try again.`;
+        const retry = document.createElement("button");
+        retry.className = "retry";
+        retry.textContent = "Try again";
+        retry.addEventListener("click", executeSearch);
+        errDiv.append(h, p, retry);
         resultsList.appendChild(errDiv);
         setStatus("Error", "error");
       }
     }
 
-    const SUGGESTIONS = ["spaced repetition", "gradient descent", "zettelkasten", "graph traversal"];
-
+    // With no query, list every note A–Z, like a file explorer. Real content beats a pitch.
     function renderWelcome() {
       resultsList.replaceChildren();
-      const box = document.createElement("div");
-      box.className = "empty-state";
+      const nodes = (state.graphData.nodes || []).slice()
+        .sort((a, b) => (a.title || a.id).localeCompare(b.title || b.id));
+      if (nodes.length === 0) return;
 
-      const h = document.createElement("h2");
-      h.textContent = "Find any note in milliseconds";
-      const p = document.createElement("p");
-      p.textContent = "Results are ranked by relevance and show the passage that matched. Open a note to read it and follow its links.";
+      const label = document.createElement("div");
+      label.className = "list-label";
+      const l1 = document.createElement("span");
+      l1.textContent = "All notes";
+      const l2 = document.createElement("span");
+      l2.textContent = "Links";
+      label.append(l1, l2);
+      resultsList.appendChild(label);
 
-      const sugg = document.createElement("div");
-      sugg.className = "suggestions";
-      for (const s of SUGGESTIONS) {
-        const b = document.createElement("button");
-        b.className = "suggestion";
-        b.textContent = s;
-        b.addEventListener("click", () => {
-          searchInput.value = s;
-          executeSearch();
-        });
-        sugg.appendChild(b);
+      for (const n of nodes) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "note-row";
+        row.dataset.path = n.id;
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = n.title || n.id;
+        const count = document.createElement("span");
+        count.className = "count";
+        count.textContent = String(n.degree || 0);
+        row.append(name, count);
+        row.addEventListener("click", () => openNote(n.id));
+        resultsList.appendChild(row);
       }
-
-      const hint = document.createElement("div");
-      hint.className = "hint";
-      for (const [key, label] of [["/", "Search"], ["Esc", "Close note"]]) {
-        const span = document.createElement("span");
-        const k = document.createElement("kbd");
-        k.textContent = key;
-        span.append(k, label);
-        hint.appendChild(span);
-      }
-
-      box.append(h, p, sugg, hint);
-      resultsList.appendChild(box);
     }
 
     function renderResults(results) {
@@ -667,16 +539,15 @@
         const empty = document.createElement("div");
         empty.className = "empty-state";
         const h = document.createElement("h2");
-        h.textContent = "No matching notes";
+        h.textContent = `No notes match "${state.query}"`;
         const p = document.createElement("p");
         p.textContent = state.semantic
-          ? `Nothing related to "${state.query}". Try fewer or broader words.`
-          : `No note mentions "${state.query}". Try Semantic mode to find related ideas.`;
+          ? "Try fewer or broader words."
+          : "Check the spelling, or switch to Semantic to find notes about related ideas.";
         empty.append(h, p);
         resultsList.appendChild(empty);
         return;
       }
-      const top = results[0].score || 1;
       for (const item of results) {
         const card = document.createElement("button");
         card.type = "button";
@@ -689,13 +560,11 @@
         const title = document.createElement("div");
         title.className = "result-title";
         title.textContent = item.title || item.path;
-        const rel = document.createElement("div");
-        rel.className = "relevance";
-        rel.title = `Relevance ${item.score.toFixed(3)}`;
-        const fill = document.createElement("span");
-        fill.style.width = `${Math.max(8, Math.round((item.score / top) * 100))}%`;
-        rel.appendChild(fill);
-        row.append(title, rel);
+        const score = document.createElement("div");
+        score.className = "result-score";
+        score.title = "Relevance score (cosine similarity)";
+        score.textContent = item.score.toFixed(2);
+        row.append(title, score);
 
         const path = document.createElement("div");
         path.className = "result-path";
@@ -706,17 +575,10 @@
         if (item.tags && item.tags.length > 0) {
           const tags = document.createElement("div");
           tags.className = "result-tags";
-          for (const t of item.tags.slice(0, 3)) {
-            const chip = document.createElement("span");
-            chip.className = "tag-chip";
-            chip.textContent = `#${t}`;
-            tags.appendChild(chip);
-          }
-          if (item.tags.length > 3) {
-            const more = document.createElement("span");
-            more.className = "tag-chip";
-            more.textContent = `+${item.tags.length - 3}`;
-            tags.appendChild(more);
+          for (const t of item.tags.slice(0, 4)) {
+            const tag = document.createElement("span");
+            tag.textContent = `#${t}`;
+            tags.appendChild(tag);
           }
           card.appendChild(tags);
         }
@@ -749,6 +611,86 @@
       }
     }
 
+    // Minimal Markdown → DOM. Every piece of note text goes in via textContent.
+    function appendInline(parent, text) {
+      const re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|`([^`]+)`|\*\*([^*]+)\*\*/g;
+      let last = 0, m;
+      while ((m = re.exec(text))) {
+        if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+        if (m[1]) {
+          const target = m[1].trim();
+          const a = document.createElement("button");
+          a.type = "button";
+          a.className = "wikilink";
+          a.textContent = (m[2] || target).trim();
+          a.addEventListener("click", () => openNote(target));
+          parent.appendChild(a);
+        } else if (m[3]) {
+          const c = document.createElement("code");
+          c.textContent = m[3];
+          parent.appendChild(c);
+        } else {
+          const b = document.createElement("strong");
+          b.textContent = m[4];
+          parent.appendChild(b);
+        }
+        last = re.lastIndex;
+      }
+      if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+    }
+
+    function renderMarkdown(container, text, title) {
+      container.replaceChildren();
+      const lines = text.replace(/\r\n?/g, "\n").split("\n");
+      let para = [], list = null, code = null;
+      const flush = () => {
+        if (para.length) {
+          const p = document.createElement("p");
+          appendInline(p, para.join(" "));
+          container.appendChild(p);
+          para = [];
+        }
+        list = null;
+      };
+      for (const raw of lines) {
+        const line = raw.trimEnd();
+        if (line.startsWith("```")) {
+          if (code) { code = null; } else {
+            flush();
+            const pre = document.createElement("pre");
+            code = document.createElement("code");
+            pre.appendChild(code);
+            container.appendChild(pre);
+          }
+          continue;
+        }
+        if (code) { code.textContent += raw + "\n"; continue; }
+        const h = line.match(/^(#{1,4})\s+(.*)$/);
+        const li = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
+        if (!line.trim()) { flush(); }
+        else if (h) {
+          flush();
+          if (h[1].length === 1 && h[2].trim() === String(title).trim()) continue;
+          const el = document.createElement(h[1].length <= 2 ? "h3" : "h4");
+          appendInline(el, h[2]);
+          container.appendChild(el);
+        } else if (li) {
+          if (para.length) flush();
+          if (!list) { list = document.createElement("ul"); container.appendChild(list); }
+          const item = document.createElement("li");
+          appendInline(item, li[1]);
+          list.appendChild(item);
+        } else if (/^#[\w-]+(\s+#[\w-]+)*$/.test(line.trim())) {
+          flush(); // a trailing line of tags; already shown under the title
+        } else {
+          list = null;
+          para.push(line.trim());
+        }
+      }
+      flush();
+      if (!container.childNodes.length) container.textContent = "This note is empty.";
+    }
+
     async function openNote(noteName) {
       try {
         const res = await fetch(`/api/note/${encodeURIComponent(noteName)}`);
@@ -757,7 +699,7 @@
 
         viewerTitle.textContent = doc.title || doc.path;
         viewerPath.textContent = doc.path;
-        viewerContent.textContent = (doc.body ?? doc.content) || "This note is empty.";
+        renderMarkdown(viewerContent, (doc.body ?? doc.content) || "", doc.title || "");
 
         viewerTags.replaceChildren();
         for (const tag of doc.tags || []) {
@@ -775,7 +717,7 @@
         fillLinks(viewerOutlinks, doc.outlinks, "→", "This note doesn't link to other notes.");
         fillLinks(viewerBacklinks, doc.backlinks, "←", "No other note links here yet.");
 
-        for (const c of resultsList.querySelectorAll(".result-card")) {
+        for (const c of resultsList.querySelectorAll(".result-card, .note-row")) {
           c.classList.toggle("selected", c.dataset.path === doc.path);
         }
         noteViewer.querySelector(".viewer-body").scrollTop = 0;
@@ -789,7 +731,7 @@
     function closeViewer() {
       noteViewer.classList.remove("open");
       noteViewer.setAttribute("aria-hidden", "true");
-      for (const c of resultsList.querySelectorAll(".result-card.selected")) c.classList.remove("selected");
+      for (const c of resultsList.querySelectorAll(".selected")) c.classList.remove("selected");
     }
 
     closeViewerBtn.addEventListener("click", closeViewer);
@@ -826,7 +768,7 @@
 
     viewSplitBtn.addEventListener("click", () => {
       searchPane.style.display = "flex";
-      searchPane.style.width = "420px";
+      searchPane.style.width = "400px";
       graphPane.style.display = "block";
       viewSplitBtn.classList.add("active");
       viewListBtn.classList.remove("active");
@@ -895,9 +837,49 @@
         state.graphData = data;
         resultsCount.textContent = `${(data.nodes || []).length} notes · ${(data.edges || []).length} links`;
         initSimulation(data);
+        if (!state.query) renderWelcome();
       } catch (err) {
         console.error("Failed to load graph data:", err);
       }
+    }
+
+    // Group notes by topic: repeatedly take the tag shared by the most
+    // ungrouped notes. Works for any vault; tiny groups fall back to grey.
+    const MAX_GROUPS = 4;
+    let groupNames = [];
+    function assignGroups(nodes, raw) {
+      const tagsById = new Map(raw.map((n) => [n.id, (n.tags || []).filter((t) => t !== "orphan")]));
+      for (const n of nodes) n.group = -1;
+      groupNames = [];
+      let left = nodes.filter((n) => !n.isOrphan);
+      while (groupNames.length < MAX_GROUPS && left.length) {
+        const counts = new Map();
+        for (const n of left) for (const t of tagsById.get(n.id) || []) counts.set(t, (counts.get(t) || 0) + 1);
+        const best = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+        if (!best || best[1] < 2) break;
+        const g = groupNames.length;
+        groupNames.push(best[0]);
+        for (const n of left) if ((tagsById.get(n.id) || []).includes(best[0])) n.group = g;
+        left = left.filter((n) => n.group === -1);
+      }
+    }
+
+    const legendEl = document.getElementById("graphLegend");
+    function legendItem(dotClass, label, color) {
+      const item = document.createElement("div");
+      item.className = "legend-item";
+      const dot = document.createElement("span");
+      dot.className = `legend-dot ${dotClass}`;
+      if (color) dot.style.background = `var(${color})`;
+      item.append(dot, label);
+      return item;
+    }
+    function renderLegend() {
+      legendEl.replaceChildren();
+      groupNames.forEach((name, i) => legendEl.appendChild(legendItem("", name.replace(/-/g, " "), `--g${i + 1}`)));
+      if (simulation.nodes.some((n) => n.group === -1 && !n.isOrphan)) legendEl.appendChild(legendItem("note", "other"));
+      legendEl.appendChild(legendItem("orphan", "no links"));
+      legendEl.appendChild(legendItem("match", "search match"));
     }
 
     function initSimulation(data) {
@@ -920,7 +902,7 @@
           y: (simulation.height || 400) / 2 + Math.sin(angle) * radius,
           vx: 0,
           vy: 0,
-          radius: Math.max(5, Math.min(14, 5 + (n.degree || 0) * 0.9)),
+          radius: Math.max(4, Math.min(11, 4 + (n.degree || 0) * 0.7)),
         };
         nodeMap.set(n.id, obj);
         return obj;
@@ -939,8 +921,20 @@
         }
       }
 
+      assignGroups(nodes, data.nodes || []);
+      // Start each topic in its own sector so the colours settle into clusters.
+      const sectors = groupNames.length + 1;
+      const cx0 = (simulation.width || 600) / 2, cy0 = (simulation.height || 400) / 2;
+      for (const n of nodes) {
+        const g = n.group >= 0 ? n.group : groupNames.length;
+        const angle = (g / sectors) * Math.PI * 2 + (Math.random() - 0.5) * 0.9;
+        const r = 120 + Math.random() * 90;
+        n.x = cx0 + Math.cos(angle) * r;
+        n.y = cy0 + Math.sin(angle) * r;
+      }
       simulation.nodes = nodes;
       simulation.edges = edges;
+      renderLegend();
       wakeSimulation(1.0);
     }
 
@@ -956,6 +950,10 @@
       if (simulation.alpha > 0.005) {
         const cx = width / 2;
         const cy = height / 2;
+        // Spacing scales with the pane so the graph fills the space it has.
+        const k = Math.sqrt((width * height) / Math.max(nodes.length, 1));
+        const repulsion = Math.min(14000, Math.max(2400, k * k * 0.22));
+        const targetDist = Math.min(140, Math.max(70, k * 0.55));
 
         for (const n of nodes) {
           if (n === simulation.draggedNode) continue;
@@ -973,7 +971,11 @@
             const dy = b.y - a.y;
             const distSq = dx * dx + dy * dy + 100;
             const dist = Math.sqrt(distSq);
-            const force = (2400 / distSq) * simulation.alpha;
+            let force = (repulsion / distSq) * simulation.alpha;
+            // Notes on the same topic drift together, so each colour forms a cluster.
+            if (a.group >= 0 && a.group === b.group && dist > targetDist) {
+              force -= (dist - targetDist) * 0.008 * simulation.alpha;
+            }
             const fx = (dx / dist) * force;
             const fy = (dy / dist) * force;
 
@@ -988,7 +990,6 @@
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-          const targetDist = 70;
           // Spring: stretched links (dist > targetDist) pull the endpoints together.
           const force = (dist - targetDist) * 0.035 * simulation.alpha;
           const fx = (dx / dist) * force;
@@ -1021,13 +1022,14 @@
       const v = (name) => css.getPropertyValue(name).trim();
       palette = {
         node: v("--graph-node"),
-        hub: v("--accent"),
+        accent: v("--accent"),
         edge: v("--graph-edge"),
         label: v("--graph-label"),
         text: v("--text"),
-        orphan: v("--text-3"),
-        bg: v("--graph-bg"),
+        muted: v("--text-3"),
+        bg: v("--bg"),
         font: v("--font"),
+        groups: [v("--g1"), v("--g2"), v("--g3"), v("--g4")],
       };
     }
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -1035,67 +1037,131 @@
       renderGraph();
     });
 
+    const LABELED_HUBS = 6;
+    const view = { scale: 1, x: 0, y: 0 };
+    const toWorld = (x, y) => ({ x: (x - view.x) / view.scale, y: (y - view.y) / view.scale });
+
     function renderGraph() {
       if (!palette) readPalette();
-      ctx.clearRect(0, 0, simulation.width, simulation.height);
+      const { nodes, edges, width, height } = simulation;
+      ctx.clearRect(0, 0, width, height);
+
+      // Fit the layout to the pane: positions scale, dot and text sizes don't.
+      if (!simulation.draggedNode && nodes.length) {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const n of nodes) {
+          x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x);
+          y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y);
+        }
+        const padX = 120, padTop = 48, padBottom = 72;
+        const scale = Math.min((width - 2 * padX) / Math.max(x1 - x0, 1), (height - padTop - padBottom) / Math.max(y1 - y0, 1), 2.2);
+        view.scale = scale;
+        view.x = padX + ((width - 2 * padX) - (x1 - x0) * scale) / 2 - x0 * scale;
+        view.y = padTop + ((height - padTop - padBottom) - (y1 - y0) * scale) / 2 - y0 * scale;
+      }
+      for (const n of nodes) {
+        n.sx = n.x * view.scale + view.x;
+        n.sy = n.y * view.scale + view.y;
+      }
+
+      const active = simulation.hoveredNode || simulation.draggedNode;
+      const rank = new Map((state.currentResults || []).map((r, i) => [r.path, i]));
+      const searching = rank.size > 0;
+      const near = new Set();
+      if (active) {
+        for (const e of edges) {
+          if (e.source === active) near.add(e.target);
+          if (e.target === active) near.add(e.source);
+        }
+      }
+      const colorOf = (n) => (n.group >= 0 ? palette.groups[n.group] : palette.node);
+      const dimmed = (n) => (active ? n !== active && !near.has(n) : searching && !rank.has(n.id));
 
       ctx.lineWidth = 1;
-      for (const e of simulation.edges) {
+      for (const e of edges) {
+        const lit = active && (e.source === active || e.target === active);
+        ctx.globalAlpha = (active && !lit) || (!active && searching && !(rank.has(e.source.id) && rank.has(e.target.id))) ? 0.35 : 1;
         ctx.beginPath();
-        ctx.moveTo(e.source.x, e.source.y);
-        ctx.lineTo(e.target.x, e.target.y);
-        ctx.setLineDash(e.isBroken ? [4, 4] : []);
-        ctx.strokeStyle = palette.edge;
+        ctx.moveTo(e.source.sx, e.source.sy);
+        ctx.lineTo(e.target.sx, e.target.sy);
+        ctx.setLineDash(e.isBroken ? [3, 3] : []);
+        const same = e.source.group >= 0 && e.source.group === e.target.group;
+        if (lit) ctx.strokeStyle = palette.text;
+        else if (same) { ctx.strokeStyle = palette.groups[e.source.group]; ctx.globalAlpha *= 0.4; }
+        else ctx.strokeStyle = palette.edge;
         ctx.stroke();
       }
       ctx.setLineDash([]);
 
-      const active = simulation.hoveredNode || simulation.draggedNode;
-      // Notes in the current results are highlighted; everything else steps back.
-      const matched = new Set((state.currentResults || []).map((r) => r.path));
-      const searching = matched.size > 0;
-      for (const n of simulation.nodes) {
-        const isMatch = matched.has(n.id);
-        ctx.globalAlpha = searching && !isMatch && n !== active ? 0.35 : 1;
+      for (const n of nodes) {
+        const isMatch = rank.has(n.id);
+        ctx.globalAlpha = dimmed(n) ? 0.3 : 1;
         ctx.beginPath();
-        ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+        ctx.arc(n.sx, n.sy, n.radius, 0, Math.PI * 2);
         if (n.isOrphan) {
           ctx.fillStyle = palette.bg;
           ctx.fill();
-          ctx.strokeStyle = palette.orphan;
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = palette.muted;
+          ctx.lineWidth = 1.5;
           ctx.stroke();
         } else {
-          ctx.fillStyle = n.degree >= 5 || n === active || isMatch ? palette.hub : palette.node;
+          ctx.fillStyle = colorOf(n);
           ctx.fill();
         }
-
-        if (n === active) {
+        if (n === active || isMatch) {
           ctx.beginPath();
-          ctx.arc(n.x, n.y, n.radius + 4, 0, Math.PI * 2);
-          ctx.strokeStyle = palette.hub;
-          ctx.lineWidth = 2;
+          ctx.arc(n.sx, n.sy, n.radius + 3.5, 0, Math.PI * 2);
+          ctx.strokeStyle = palette.text;
+          ctx.lineWidth = 1.5;
           ctx.stroke();
-        }
-
-        // Label only what matters so names stay readable: hubs, orphans,
-        // search matches and the node under the cursor. Others show on hover.
-        const showLabel = n === active || isMatch || (!searching && (n.degree >= 5 || n.isOrphan));
-        if (showLabel) {
-          ctx.font = `${n === active || isMatch ? 600 : 400} 12px ${palette.font}`;
-          ctx.fillStyle = n === active || isMatch ? palette.text : palette.label;
-          ctx.textAlign = "center";
-          ctx.fillText(n.title, n.x, n.y + n.radius + 14);
         }
       }
       ctx.globalAlpha = 1;
+
+      // Labels in priority order; skip any that would overlap one already drawn.
+      const hubs = nodes.filter((n) => !n.isOrphan).sort((a, b) => b.degree - a.degree).slice(0, LABELED_HUBS);
+      let order;
+      if (active) order = [active, ...near];
+      else if (searching) order = nodes.filter((n) => rank.has(n.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id));
+      else order = [...hubs, ...nodes.filter((n) => n.isOrphan)];
+
+      const placed = [];
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.lineJoin = "round";
+      for (const n of order) {
+        const strong = n === active || (searching && rank.get(n.id) === 0);
+        ctx.font = `${strong ? 600 : 500} 12px ${palette.font}`;
+        const w = ctx.measureText(n.title).width;
+        const r = n.radius;
+        // Try below, then above, then to the right of the dot.
+        const spots = [
+          { x: n.sx - w / 2 - 3, y: n.sy + r + 4, tx: n.sx, align: "center" },
+          { x: n.sx - w / 2 - 3, y: n.sy - r - 20, tx: n.sx, align: "center" },
+          { x: n.sx + r + 3, y: n.sy - 8, tx: n.sx + r + 6, align: "left" },
+        ];
+        const free = (b) => !placed.some((o) => b.x < o.x + o.w && o.x < b.x + w + 6 && b.y < o.y + o.h && o.y < b.y + 16);
+        let spot = spots.find(free);
+        if (!spot) {
+          if (n !== active) continue;
+          spot = spots[0];
+        }
+        placed.push({ x: spot.x, y: spot.y, w: w + 6, h: 16 });
+        ctx.textAlign = spot.align;
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = palette.bg;
+        ctx.strokeText(n.title, spot.tx, spot.y + 1);
+        ctx.fillStyle = strong ? palette.text : palette.label;
+        ctx.fillText(n.title, spot.tx, spot.y + 1);
+      }
+      ctx.textBaseline = "alphabetic";
     }
 
     function findNodeAt(x, y) {
       for (let i = simulation.nodes.length - 1; i >= 0; i--) {
         const n = simulation.nodes[i];
-        const dx = n.x - x;
-        const dy = n.y - y;
+        const dx = n.sx - x;
+        const dy = n.sy - y;
         if (dx * dx + dy * dy <= (n.radius + 5) * (n.radius + 5)) {
           return n;
         }
@@ -1115,8 +1181,9 @@
       didDrag = false;
       if (node) {
         simulation.draggedNode = node;
-        node.x = x;
-        node.y = y;
+        const w = toWorld(x, y);
+        node.x = w.x;
+        node.y = w.y;
         wakeSimulation(0.4);
       }
     });
@@ -1127,8 +1194,9 @@
       const y = e.clientY - rect.top;
       if (isMouseDown && simulation.draggedNode) {
         didDrag = true;
-        simulation.draggedNode.x = x;
-        simulation.draggedNode.y = y;
+        const w = toWorld(x, y);
+        simulation.draggedNode.x = w.x;
+        simulation.draggedNode.y = w.y;
         simulation.draggedNode.vx = 0;
         simulation.draggedNode.vy = 0;
         wakeSimulation(0.3);
