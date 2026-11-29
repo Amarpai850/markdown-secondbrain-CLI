@@ -42,7 +42,7 @@ pytest tests/test_api.py -v
 - **Phase 1–3 (Core & CLI):** Scanner, parser, from-scratch tokenizer/stemmer, inverted index with incremental updates, TF-IDF + optional LSA search, directed knowledge graph, ANSI highlighter, and full CLI (`index`, `search`, `links`, `graph`, `neighbors`, `serve`).
 - **Phase 4 (Web & Security):** FastAPI read-only wrapper + single-file dark UI (`web/index.html`) with force-directed `<canvas>` graph, SHA-256 CSP header, XSS-safe DOM rendering, path-traversal protection, and X-Forwarded-For-hardened rate limiter with bounded memory.
 - **Phase 5 (Packaging & Docs):** Multi-stage `Dockerfile` (Python 3.11 test gate + non-root runtime), `.dockerignore`, `render.yaml`, `README.md`, `CONTRIBUTING.md`, and `AGENTS.md`.
-- **Tests:** 75 tests passing across 9 test modules (`pytest -v`).
+- **Tests:** 76 tests passing across 9 test modules (`pytest -v`).
 
 ### Remaining
 - ~~**Deployment & Live Verification:**~~ Done: live on Render at https://brain-search-engine.onrender.com; `/health`, search (keyword + semantic), notes, graph, CSP headers, traversal 404s, query validation and rate limiting verified live.

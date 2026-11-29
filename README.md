@@ -4,6 +4,10 @@
 
 **Live demo:** https://brain-search-engine.onrender.com (sample notes only; on the free tier the first request after ~15 idle minutes takes up to a minute while the service wakes up)
 
+![Brain web UI: ranked results with highlighted passages next to the topic-coloured knowledge graph](docs/screenshot.png)
+
+**Contents:** [Architecture](#architecture-overview) · [Features](#features) · [Project Structure](#project-structure) · [Installation](#installation) · [CLI Usage](#cli-usage-guide) · [Web UI](#web-interface) · [Performance](#performance) · [TF-IDF Design](#tf-idf-design--theory) · [Security](#security-architecture) · [Deployment](#cloud-deployment-guide) · [Testing](#running-the-tests) · [Contributors](#contributors--work-split)
+
 ---
 
 ## Architecture Overview
@@ -57,6 +61,34 @@
 
 ---
 
+## Project Structure
+
+```text
+markdown-secondbrain-CLI/
+├── src/brain/
+│   ├── scanner.py      # Recursive .md discovery + mtime/size manifest diffing
+│   ├── parser.py       # Frontmatter, title, headings, [[wiki-links]], #tags
+│   ├── tokenizer.py    # Regex tokenizer, stopwords, rule-based stemmer (from scratch)
+│   ├── index.py        # Inverted index, TF-IDF weights, L2 norms, JSON persistence
+│   ├── search.py       # Cosine ranking, tag boost, snippets, optional LSA
+│   ├── graph.py        # Directed link graph: backlinks, orphans, broken links, BFS
+│   ├── highlight.py    # ANSI terminal highlighting (NO_COLOR, Windows VTP)
+│   ├── cli.py          # `brain` command (argparse)
+│   └── api.py          # FastAPI app: CSP, rate limiting, read-only endpoints
+├── web/index.html      # Single-file web UI (vanilla HTML/CSS/JS, canvas graph)
+├── sample_notes/       # 20 interlinked demo notes (the only notes ever deployed)
+├── tests/              # 76 pytest unit + integration tests
+├── scripts/
+│   └── benchmark.py    # Synthetic-vault index/query benchmark
+├── docs/
+│   └── screenshot.png  # README screenshot
+├── Dockerfile          # Multi-stage: test gate, then non-root runtime
+├── render.yaml         # Render Blueprint (free plan, /health check)
+└── pyproject.toml      # Core has no dependencies; [web], [semantic], [dev] extras
+```
+
+---
+
 ## Installation
 
 ### Prerequisites
@@ -66,14 +98,16 @@
 ### Local Installation
 ```bash
 # Clone the repository
-git clone <repo-url>
-cd "SEARCH ENGINE"
+git clone https://github.com/Amarpai850/markdown-secondbrain-CLI.git
+cd markdown-secondbrain-CLI
 
 # Create a local virtual environment
 python -m venv .venv
 
 # Activate on Windows
 .\.venv\Scripts\activate
+# Activate on macOS / Linux
+source .venv/bin/activate
 
 # Install core CLI in editable mode
 pip install -e .
@@ -145,6 +179,18 @@ Launch the FastAPI web application serving the single-page interface:
 brain serve --host 127.0.0.1 --port 8000 --dir sample_notes
 ```
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
+
+---
+
+## Web Interface
+
+The web UI (`web/index.html`) is one HTML file with no frameworks, CDNs or external fonts, served by `brain serve` or the Docker image.
+
+- **Search**: type to search (debounced); press `/` to focus the box and `Esc` to clear it or close a note. Toggle **Keyword** (TF-IDF) or **Semantic** (LSA).
+- **Results**: each result shows its title, relevance score, file path, the best-matching passage with matched words highlighted, and tags. Markdown markup is stripped from passages so they read as plain text.
+- **Note viewer**: opens the note rendered as Markdown with its tags, "Links to" and "Linked from" lists; `[[wiki-links]]` inside the note are clickable.
+- **Knowledge graph**: force-directed canvas of every note and link. Notes are coloured by their most shared tag (up to four topics, computed from the tags, so it works for any vault); search matches get a ring, hubs and matches are labelled, and nodes can be dragged or clicked to open.
+- **Layouts**: list only, list + graph, or graph only. Light and dark themes follow the system setting.
 
 ---
 
@@ -303,7 +349,7 @@ gcloud run deploy brain `
 4. Render builds the multi-stage Dockerfile. The build **fails if any test fails** (Stage 1), so a red build usually means a failing test: open the build log and search for `FAILED`.
 5. When the deploy turns green, the app is live. This project's deployment: https://brain-search-engine.onrender.com
 
-Every push to `main` redeploys automatically (`autoDeploy: true`).
+When the service is created from the Blueprint with Render's GitHub access, every push to `main` redeploys automatically (`autoDeploy: true`). The live demo was created from the public repository URL, so after merging to `main` it is redeployed from the dashboard: **brain-search-engine > Manual Deploy > Deploy latest commit**.
 
 **Free tier notes:**
 - The service sleeps after ~15 minutes without traffic; the first request afterwards takes up to a minute while it wakes up. Open the site a minute or two before a demo.
@@ -311,30 +357,38 @@ Every push to `main` redeploys automatically (`autoDeploy: true`).
 
 ---
 
-## Work Split
+## Contributors & Work Split
 
-Remaining work is divided equally between both collaborators:
-
-| Person A (Amarpai850) | Person B (Partner) |
+| Person A ([Amarpai850](https://github.com/Amarpai850)) | Person B ([medhhaaa](https://github.com/medhhaaa)) |
 | :--- | :--- |
 | ✅ Deployed on Render: https://brain-search-engine.onrender.com | ✅ LSA / semantic search tuning (rank/k selection & edge cases) |
 | ✅ Live endpoint verification (`/health`, `/api/search`, `/api/graph`, path traversal checks) | ✅ Tag boosting for search ranking |
 | ✅ Rate-limit checks against the live reverse-proxy environment (429 + `Retry-After`, spoofed `X-Forwarded-For` rejected) | ✅ Web UI polish (strip YAML frontmatter in the note viewer) |
-| Final deployment walkthrough & teardown verification | ✅ Extra sample notes, unit/integration tests, and README improvements |
+| Final deployment walkthrough & teardown verification (teardown after the evaluation, so the demo stays up) | ✅ Extra sample notes, unit/integration tests, and README improvements |
+| | ✅ Render deployment, web UI redesign (topic-coloured graph, Markdown note viewer), clean search snippets |
 
 ---
 
+## Running the Tests
+
+```bash
+pip install -e ".[web,semantic,dev]"
+pytest -v
+```
+
+The Docker build runs the same suite in its first stage, so an image with a failing test is never produced.
+
 ## Test Suite Summary
 
-The automated test suite contains **75 tests** across 9 test modules:
+The automated test suite contains **76 tests** across 9 test modules:
 
 ```text
-============================= 75 passed in 5.86s =============================
+============================= 76 passed in 4.0s ==============================
 - tests/test_tokenizer.py: 8 unit tests (stopwords, plurals, short words, participles, derivational suffixes, tightened -er protection)
 - tests/test_parser.py: 6 unit tests (YAML frontmatter, code stripping, heading removal, title hierarchy, wiki-links, tags)
 - tests/test_scanner.py: 2 unit tests (directory traversal, manifest change diffing)
 - tests/test_tfidf.py: 4 unit tests (hand-verified mathematical checks for DF, IDF, TF, L2 norms, cosine scores, and 3x boost)
-- tests/test_search.py: 13 unit tests (ranking, tag filtering, tag boosting, top-k-only snippets, snippet density, LSA SVD, LSA rank selection and edge cases, cache invalidation, numpy-free keyword search)
+- tests/test_search.py: 14 unit tests (ranking, tag filtering, tag boosting, top-k-only snippets, snippet density, Markdown-free snippets, LSA SVD, LSA rank selection and edge cases, cache invalidation, numpy-free keyword search)
 - tests/test_graph.py: 8 unit tests (nodes/edges, orphan detection, broken link detection, backlinks, BFS traversal and direction, web export)
 - tests/test_index_incremental.py: 1 integration test (parity between incremental updates and fresh rebuilds)
 - tests/test_cli.py: 13 integration tests (subprocess execution of all subcommands and error handling)
