@@ -25,6 +25,39 @@ class SearchResult:
     highlights: list[tuple[int, int]] = field(default_factory=list)  # (start, end) offsets in snippet
 
 
+_MD_RULES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"^[ \t]*>[ \t]?", re.MULTILINE), ""),  # > blockquote
+    (re.compile(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+", re.MULTILINE), ""),  # list markers
+    (re.compile(r"\[\[([^\]|]*)\|([^\]]*)\]\]"), r"\2"),  # [[target|label]] -> label
+    (re.compile(r"\[\[([^\]]*)\]\]"), r"\1"),  # [[link]] -> link
+    (re.compile(r"!?\[([^\]]*)\]\([^)]*\)"), r"\1"),  # [text](url) -> text
+    (re.compile(r"`([^`\n]*)`"), r"\1"),  # `code`
+    (re.compile(r"(\*\*|__)(?=\S)(.+?)(?<=\S)\1"), r"\2"),  # **bold** / __bold__
+    (re.compile(r"(?<![\w*])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![\w*])"), r"\1"),  # *italic*
+    (re.compile(r"(?<!\w)_(?=\S)([^_\n]+?)(?<=\S)_(?!\w)"), r"\1"),  # _italic_ (not snake_case)
+]
+_DISPLAY_MATH = re.compile(r"\$\$[\s\S]*?\$\$")  # $$ ... $$ blocks: unreadable as prose
+_INLINE_MATH = re.compile(r"\$([^$\n]+?)\$")
+_LATEX_WRAPPER = re.compile(r"\\(?:text|mathbf|mathrm|mathit|operatorname)\{([^{}]*)\}")
+_LATEX_COMMAND = re.compile(r"\\([A-Za-z]+)")
+
+
+def _plain_math(m: re.Match[str]) -> str:
+    """$\\lambda \\sum w_i^2$ -> 'lambda sum w_i^2'; $K$ -> 'K'."""
+    expr = _LATEX_WRAPPER.sub(r"\1", m.group(1))
+    return _LATEX_COMMAND.sub(r"\1", expr).replace("{", "").replace("}", "")
+
+
+def _strip_inline_markdown(text: str) -> str:
+    """Remove Markdown markup (emphasis, links, code ticks, math, list and quote
+    markers) so snippets read as plain prose. Runs before match offsets are
+    computed, so highlight spans stay aligned with the returned text."""
+    text = _DISPLAY_MATH.sub(" ", text)
+    for pattern, repl in _MD_RULES:
+        text = pattern.sub(repl, text)
+    return _INLINE_MATH.sub(_plain_math, text)
+
+
 def extract_snippet(
     content: str,
     query_stems: set[str],
@@ -43,7 +76,7 @@ def extract_snippet(
     clean = re.sub(r"```[\s\S]*?```", " ", content)
     clean = re.sub(r"^---[\s\S]*?---\s*", "", clean)  # strip frontmatter
     clean = re.sub(r"^#{1,6}\s+", "", clean, flags=re.MULTILINE)  # strip # from headings
-    clean = re.sub(r"\[\[(.*?)\]\]", r"\1", clean)  # unwrap [[link]]
+    clean = _strip_inline_markdown(clean)
     clean = re.sub(r"\s+", " ", clean).strip()
 
     if not clean:

@@ -53,6 +53,34 @@ def test_snippet_extraction_densest_window():
     assert len(highlights) >= 2
 
 
+def test_snippet_strips_markdown_markup():
+    text = (
+        "Retrieval quality is measured through:\n"
+        "- **Precision@K**: the share of relevant notes in the top $K$ results.\n"
+        "> See [[evaluation-metrics|metrics]] and [the paper](https://example.com).\n"
+        "Use `brain search` with *ranked* output; keep snake_case_names intact.\n"
+        "$$\\text{idf}(t) = \\ln\\left(\\frac{N + 1}{\\text{df}(t) + 1}\\right)$$\n"
+        "Ridge adds $\\lambda \\sum w_i^2$ to the loss."
+    )
+    snippet, highlights = extract_snippet(
+        content=text,
+        query_stems={"precis", "rank"},
+        raw_query_words={"precision", "ranked"},
+        window_size=400,
+    )
+
+    for marker in ("**", "$", "`", "[[", "](", "> ", "- **", "\\", "frac"):
+        assert marker not in snippet, marker
+    assert "Precision@K" in snippet
+    assert "top K results" in snippet
+    assert "metrics and the paper" in snippet
+    assert "snake_case_names" in snippet
+    assert "adds lambda sum w_i^2 to the loss" in snippet
+    # Highlight offsets must still point at the matched words in the cleaned text.
+    marked = {snippet[s:e].lower() for s, e in highlights}
+    assert {"precision", "ranked"} <= marked
+
+
 def test_lsa_semantic_search(sample_engine: SearchEngine):
     """Test LSA semantic search with SVD caching and query folding."""
     results = sample_engine.search("neural architecture and deep modeling", k=5, semantic=True)
